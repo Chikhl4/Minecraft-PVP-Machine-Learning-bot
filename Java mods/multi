@@ -1,0 +1,242 @@
+package chikhl4.vit4l.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.EntityHitResult;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+public class DataTrackPluginClient implements ClientModInitializer {
+
+	private final Set<String> commands = Collections.synchronizedSet(new HashSet<>());
+
+	private volatile float yaw = 0f;
+	private volatile float pitch = 0f;
+
+	private float deltaYaw = 0f;
+	private float deltaPitch = 0f;
+
+	private final Object mouseLock = new Object();
+
+	private int myPort;
+	private long lastAttackTime = 0;
+
+	@Override
+	public void onInitializeClient() {
+		System.out.println("BOT CLIENT LOADED");
+
+		startSocketServer();
+
+		// =========================
+		// CHAT LISTENER
+		// =========================
+		ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, time) -> {
+
+			String text = message.getString();
+			System.out.println("CHAT RECEIVED: " + text);
+
+			if (text.contains("!port") || text.contains("!p")) {
+
+				Minecraft mc = Minecraft.getInstance();
+
+				if (mc.player != null) {
+					mc.player.sendSystemMessage(
+							Component.literal("PORT:" + myPort)
+					);
+
+					System.out.println("PORT SENT: " + myPort);
+				}
+			}
+		});
+
+		// =========================
+		// MAIN LOOP
+		// =========================
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+
+			Minecraft mc = Minecraft.getInstance();
+			LocalPlayer player = mc.player;
+
+			if (player == null || mc.gameMode == null) return;
+
+			// RESET KEYS (NO ATTACK HERE)
+			mc.options.keyUp.setDown(false);
+			mc.options.keyDown.setDown(false);
+			mc.options.keyLeft.setDown(false);
+			mc.options.keyRight.setDown(false);
+			mc.options.keyJump.setDown(false);
+			mc.options.keySprint.setDown(false);
+
+			// =========================
+			// MOVEMENT + ACTIONS
+			// =========================
+			synchronized (commands) {
+
+				boolean forward = commands.contains("forward");
+
+				if (forward) mc.options.keyUp.setDown(true);
+				if (commands.contains("back")) mc.options.keyDown.setDown(true);
+				if (commands.contains("left")) mc.options.keyLeft.setDown(true);
+				if (commands.contains("right")) mc.options.keyRight.setDown(true);
+				if (commands.contains("jump")) mc.options.keyJump.setDown(true);
+
+				// SPRINT
+				if (commands.contains("sprint") && forward) {
+					mc.options.keySprint.setDown(true);
+					player.setSprinting(true);
+				}
+
+				// =========================
+				// 🔥 CLICK ATTACK (REAL PvP HIT)
+				// =========================
+				if (commands.contains("attack")) {
+					long now = System.currentTimeMillis();
+
+					if (now - lastAttackTime > 600) {
+
+						if (mc.hitResult instanceof EntityHitResult hit) {
+							mc.gameMode.attack(player, hit.getEntity());
+							player.swing(player.getUsedItemHand());
+						}
+
+						lastAttackTime = now;
+					}
+				}
+
+				// =========================
+				// 🔥 HOLD ATTACK (BLOCK MINING)
+				// =========================
+				if (commands.contains("attack_hold")) {
+
+					if (mc.hitResult != null) {
+						mc.gameMode.startDestroyBlock(
+								((net.minecraft.world.phys.BlockHitResult) mc.hitResult).getBlockPos(),
+								((net.minecraft.world.phys.BlockHitResult) mc.hitResult).getDirection()
+						);
+					}
+
+				} else {
+					mc.gameMode.stopDestroyBlock();
+				}
+			}
+
+			// =========================
+			// ABSOLUTE LOOK (NO LOCK)
+			// =========================
+			if (yaw != 0f || pitch != 0f) {
+				player.setYRot(yaw);
+				player.setXRot(clampPitch(pitch));
+
+				yaw = 0f;
+				pitch = 0f;
+			}
+
+			// =========================
+			// RELATIVE LOOK
+			// =========================
+			synchronized (mouseLock) {
+				if (deltaYaw != 0f || deltaPitch != 0f) {
+
+					float newYaw = player.getYRot() + deltaYaw;
+					float newPitch = player.getXRot() + deltaPitch;
+
+					player.setYRot(newYaw);
+					player.setXRot(clampPitch(newPitch));
+
+					deltaYaw = 0f;
+					deltaPitch = 0f;
+				}
+			}
+		});
+	}
+
+	// =========================
+	// SOCKET SERVER
+	// =========================
+	private void startSocketServer() {
+		new Thread(() -> {
+			try (ServerSocket server = new ServerSocket(
+					0, 0, InetAddress.getByName("127.0.0.1"))) {
+
+				myPort = server.getLocalPort();
+				System.out.println("Bot listening on port: " + myPort);
+
+				while (true) {
+					Socket socket = server.accept();
+					new Thread(() -> handleClient(socket)).start();
+				}
+
+			} catch (Exception e) {
+				System.err.println("Server error: " + e.getMessage());
+			}
+		}).start();
+	}
+
+	// =========================
+	// SOCKET HANDLER
+	// =========================
+	private void handleClient(Socket socket) {
+		try (BufferedReader in = new BufferedReader(
+				new InputStreamReader(socket.getInputStream()))) {
+
+			String line;
+
+			while ((line = in.readLine()) != null) {
+
+				line = line.trim().toLowerCase();
+
+				// LOOK ABSOLUTE
+				if (line.startsWith("look:")) {
+					String[] parts = line.substring(5).split(",");
+					yaw = Float.parseFloat(parts[0]);
+					pitch = Float.parseFloat(parts[1]);
+					continue;
+				}
+
+				// LOOK RELATIVE
+				if (line.startsWith("move:")) {
+					String[] parts = line.substring(5).split(",");
+
+					float dYaw = Float.parseFloat(parts[0]);
+					float dPitch = Float.parseFloat(parts[1]);
+
+					synchronized (mouseLock) {
+						deltaYaw += dYaw;
+						deltaPitch += dPitch;
+					}
+					continue;
+				}
+
+				// COMMANDS
+				synchronized (commands) {
+					commands.clear();
+
+					if (!line.equals("stop")) {
+						String[] parts = line.split(",");
+						Collections.addAll(commands, parts);
+					}
+				}
+
+				System.out.println("[" + myPort + "] CMD: " + line);
+			}
+
+		} catch (Exception e) {
+			System.out.println("Client disconnected (" + myPort + ")");
+		}
+	}
+
+	private float clampPitch(float p) {
+		return Math.max(-90f, Math.min(90f, p));
+	}
+}

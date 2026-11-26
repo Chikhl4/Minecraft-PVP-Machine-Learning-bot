@@ -1,0 +1,97 @@
+package chikhl4.vit4l.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.player.LocalPlayer;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.ServerSocket;
+import java.net.Socket;
+
+public class DataTrackPluginClient implements ClientModInitializer {
+
+	private volatile String lastCommand = "";
+
+	@Override
+	public void onInitializeClient() {
+		System.out.println("BOT CLIENT LOADED");
+
+		startSocketServer();
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+
+			if (client.player == null) return;
+
+			LocalPlayer player = client.player;
+
+			// Reset keys every tick (important)
+			client.options.keyUp.setDown(false);
+			client.options.keyDown.setDown(false);
+			client.options.keyLeft.setDown(false);
+			client.options.keyRight.setDown(false);
+			client.options.keyAttack.setDown(false);
+
+			switch (lastCommand) {
+
+				case "forward":
+					client.options.keyUp.setDown(true);
+					break;
+
+				case "back":
+					client.options.keyDown.setDown(true);
+					break;
+
+				case "left":
+					client.options.keyLeft.setDown(true);
+					break;
+
+				case "right":
+					client.options.keyRight.setDown(true);
+					break;
+
+				case "attack":
+					client.options.keyAttack.setDown(true);
+					break;
+
+				case "jump":
+					player.jumpFromGround();
+					break;
+
+				case "stop":
+				default:
+					// do nothing (all keys already reset)
+					break;
+			}
+		});
+	}
+
+	// =========================
+	// SOCKET SERVER
+	// =========================
+	private void startSocketServer() {
+		new Thread(() -> {
+			try (ServerSocket server = new ServerSocket(5001)) {
+
+				System.out.println("Bot listening on port 5001");
+
+				while (true) {
+					try (Socket socket = server.accept()) {
+
+						BufferedReader in = new BufferedReader(
+								new InputStreamReader(socket.getInputStream())
+						);
+
+						String cmd = in.readLine();
+						if (cmd != null) {
+							lastCommand = cmd.trim();
+						}
+					}
+				}
+
+			} catch (Exception e) {
+				e.printStackTrace();
+			}
+		}).start();
+	}
+}

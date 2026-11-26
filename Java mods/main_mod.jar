@@ -1,0 +1,280 @@
+package chikhl4.vit4l.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
+
+import java.io.*;
+import java.net.*;
+import java.util.*;
+
+public class DataTrackPluginClient implements ClientModInitializer {
+
+	private final Set<String> commands = Collections.synchronizedSet(new HashSet<>());
+
+	private volatile float yaw = 0f;
+	private volatile float pitch = 0f;
+	private float deltaYaw = 0f;
+	private float deltaPitch = 0f;
+	private final Object mouseLock = new Object();
+
+	private int myPort;
+	private long lastAttackTime = 0;
+
+	private Socket pythonSocket;
+	private PrintWriter pythonOut;
+	private int pythonPort = 9999;
+
+	@Override
+	public void onInitializeClient() {
+		System.out.println("BOT CLIENT LOADED");
+
+		startSocketServer();
+		connectToPython();
+
+		ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, time) -> {
+			String text = message.getString();
+			if (text.contains("!port") || text.contains("!p")) {
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null) {
+					mc.player.sendSystemMessage(Component.literal("PORT:" + myPort));
+				}
+			}
+		});
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+
+			Minecraft mc = Minecraft.getInstance();
+			LocalPlayer player = mc.player;
+
+			if (player == null || mc.gameMode == null) return;
+
+			// RESET KEYS
+			mc.options.keyUp.setDown(false);
+			mc.options.keyDown.setDown(false);
+			mc.options.keyLeft.setDown(false);
+			mc.options.keyRight.setDown(false);
+			mc.options.keyJump.setDown(false);
+			mc.options.keySprint.setDown(false);
+
+			// FIND NEAREST PLAYER
+			Player nearest = client.level.players().stream()
+					.filter(other -> other != player)
+					.min(Comparator.comparingDouble(other -> other.distanceTo(player)))
+					.orElse(null);
+
+			// SEND GAME DATA TO PYTHON
+			if (nearest != null && pythonOut != null) {
+				double x = player.getX();
+				double y = player.getY();
+				double z = player.getZ();
+
+				double velX = player.getDeltaMovement().x;
+				double velY = player.getDeltaMovement().y;
+				double velZ = player.getDeltaMovement().z;
+
+				float health = player.getHealth();
+
+				double enemyX = nearest.getX();
+				double enemyY = nearest.getY();
+				double enemyZ = nearest.getZ();
+				float enemyHealth = nearest.getHealth();
+				double distance = nearest.distanceTo(player);
+
+				double dx = enemyX - x;
+				double dy = (enemyY + nearest.getEyeHeight()) - (y + player.getEyeHeight());
+				double dz = enemyZ - z;
+				double distXZ = Math.sqrt(dx * dx + dz * dz);
+
+				float targetYaw   = (float)(Math.toDegrees(Math.atan2(dz, dx)) - 90.0F);
+				float targetPitch = (float)(-Math.toDegrees(Math.atan2(dy, distXZ)));
+
+				float relYaw   = wrapDegrees(player.getYRot() - targetYaw);
+				float relPitch = player.getXRot() - targetPitch;
+
+				String data = health + "," + enemyHealth + "," + distance + "," +
+						dx + "," + dy + "," + dz + "," +
+						velX + "," + velY + "," + velZ + "," +
+						relYaw + "," + relPitch + "," +
+						player.getYRot() + "," + player.getXRot() + "," +
+						targetYaw + "," + targetPitch;
+
+				pythonOut.println(data);
+				pythonOut.flush();
+			}
+
+			// APPLY COMMANDS FROM PYTHON
+			synchronized (commands) {
+				if (commands.contains("forward"))   mc.options.keyUp.setDown(true);
+				if (commands.contains("back"))      mc.options.keyDown.setDown(true);
+				if (commands.contains("left"))      mc.options.keyLeft.setDown(true);
+				if (commands.contains("right"))     mc.options.keyRight.setDown(true);
+				if (commands.contains("jump"))      mc.options.keyJump.setDown(true);
+
+				if (commands.contains("sprint")) {
+					mc.options.keySprint.setDown(true);
+					player.setSprinting(true);
+				}
+
+				if (commands.contains("attack")) {
+					long now = System.currentTimeMillis();
+					if (now - lastAttackTime > 600) {
+						if (nearest != null && nearest.distanceTo(player) < 4.0) {
+							mc.gameMode.attack(player, nearest);
+							player.swing(player.getUsedItemHand());
+						}
+						lastAttackTime = now;
+					}
+				}
+
+				if (commands.contains("attack_hold")) {
+					if (mc.hitResult != null) {
+						mc.gameMode.startDestroyBlock(
+								((net.minecraft.world.phys.BlockHitResult) mc.hitResult).getBlockPos(),
+								((net.minecraft.world.phys.BlockHitResult) mc.hitResult).getDirection()
+						);
+					}
+				} else {
+					mc.gameMode.stopDestroyBlock();
+				}
+			}
+
+			// ABSOLUTE LOOK
+			if (yaw != 0f || pitch != 0f) {
+				player.setYRot(yaw);
+				player.setXRot(clampPitch(pitch));
+				yaw = 0f;
+				pitch = 0f;
+			}
+
+			// RELATIVE LOOK
+			synchronized (mouseLock) {
+				if (deltaYaw != 0f || deltaPitch != 0f) {
+					player.setYRot(player.getYRot() + deltaYaw);
+					player.setXRot(clampPitch(player.getXRot() + deltaPitch));
+					deltaYaw = 0f;
+					deltaPitch = 0f;
+				}
+			}
+		});
+	}
+
+	private void connectToPython() {
+		new Thread(() -> {
+			while (true) {
+				try {
+					pythonSocket = new Socket("127.0.0.1", pythonPort);
+					pythonOut = new PrintWriter(pythonSocket.getOutputStream());
+					System.out.println("Connected to Python on port " + pythonPort);
+
+					BufferedReader in = new BufferedReader(
+							new InputStreamReader(pythonSocket.getInputStream()));
+
+					String line;
+					while ((line = in.readLine()) != null) {
+						line = line.trim().toLowerCase();
+
+						// FIXED — look: now handled here too
+						if (line.startsWith("look:")) {
+							String[] parts = line.substring(5).split(",");
+							yaw   = Float.parseFloat(parts[0]);
+							pitch = Float.parseFloat(parts[1]);
+							continue;
+						}
+
+						if (line.startsWith("move:")) {
+							String[] parts = line.substring(5).split(",");
+							synchronized (mouseLock) {
+								deltaYaw   = Float.parseFloat(parts[0]);
+								deltaPitch = Float.parseFloat(parts[1]);
+							}
+							continue;
+						}
+
+						synchronized (commands) {
+							commands.clear();
+							if (!line.equals("stop")) {
+								Collections.addAll(commands, line.split(","));
+							}
+						}
+					}
+
+				} catch (Exception e) {
+					System.out.println("Python disconnected, retrying in 2s...");
+					pythonOut = null;
+					try { Thread.sleep(2000); } catch (InterruptedException ignored) {}
+				}
+			}
+		}).start();
+	}
+
+	private void startSocketServer() {
+		new Thread(() -> {
+			try (ServerSocket server = new ServerSocket(
+					0, 0, InetAddress.getByName("127.0.0.1"))) {
+
+				myPort = server.getLocalPort();
+				System.out.println("Bot listening on port: " + myPort);
+
+				while (true) {
+					Socket socket = server.accept();
+					new Thread(() -> handleClient(socket)).start();
+				}
+			} catch (Exception e) {
+				System.err.println("Server error: " + e.getMessage());
+			}
+		}).start();
+	}
+
+	private void handleClient(Socket socket) {
+		try (BufferedReader in = new BufferedReader(
+				new InputStreamReader(socket.getInputStream()))) {
+
+			String line;
+			while ((line = in.readLine()) != null) {
+				line = line.trim().toLowerCase();
+
+				if (line.startsWith("look:")) {
+					String[] parts = line.substring(5).split(",");
+					yaw   = Float.parseFloat(parts[0]);
+					pitch = Float.parseFloat(parts[1]);
+					continue;
+				}
+
+				if (line.startsWith("move:")) {
+					String[] parts = line.substring(5).split(",");
+					synchronized (mouseLock) {
+						deltaYaw   = Float.parseFloat(parts[0]);
+						deltaPitch = Float.parseFloat(parts[1]);
+					}
+					continue;
+				}
+
+				synchronized (commands) {
+					commands.clear();
+					if (!line.equals("stop")) {
+						Collections.addAll(commands, line.split(","));
+					}
+				}
+			}
+		} catch (Exception e) {
+			System.out.println("Client disconnected (" + myPort + ")");
+		}
+	}
+
+	private float wrapDegrees(float angle) {
+		angle = angle % 360.0F;
+		if (angle >= 180.0F)  angle -= 360.0F;
+		if (angle < -180.0F)  angle += 360.0F;
+		return angle;
+	}
+
+	private float clampPitch(float p) {
+		return Math.max(-90f, Math.min(90f, p));
+	}
+}

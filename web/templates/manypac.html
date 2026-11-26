@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIT4L.CHIKHL4 — Many_PacBOT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+<div class="nav-logo">VIT4L<em>.</em>CHIKHL4</div>
+<div class="nav-center">
+  <a href="/"><button class="nav-tab active" id="tab-run">Home</button></a>
+  <a href="/metrics"><button class="nav-tab" id="tab-metrics">Metrics</button></a>
+</div>
+  </div>
+  <div class="nav-right">
+    <div class="status-pill"><div class="dot dot-green"></div>Web is Running</div>
+    <div class="status-pill" style="margin-left:8px;color:var(--text-muted);font-size:11px">v1.0</div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Bots</div>
+    <a href="/" class="sidebar-link">
+      <svg class="icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,1 12,7 2,13"/></svg>
+      TechnoBOB
+    </a>
+    <a href="/manypac" class="sidebar-link active">
+      <svg class="icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,1 12,7 2,13"/></svg>
+      Many_PacBOT
+    </a>
+    <a href="/maho" class="sidebar-link">
+      <svg class="icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,1 12,7 2,13"/></svg>
+      Mahobot
+    </a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- RUN PAGE -->
+    <div class="page visible" id="page-run">
+      <div class="page-header">
+        <div class="page-title">Run Bot</div>
+        <div class="page-sub">Configure parameters and trigger execution</div>
+      </div>
+      <div class="run-grid">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-title">Many_PacBOT</div>
+            <div class="card-desc">Random Forest bot uses data collected from players to simulated human like style but bot like precision.</div>
+            <div class="field-grid">
+              <div class="field">
+                <label>Difficulty</label>
+                <div class="select-wrap">
+                  <select>
+                    <option>Default</option>
+                  </select>
+                  <svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M1 1l4 4 4-4"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="field">
+                <label>Bot Name</label>
+                <input type="text" id="botName" placeholder="Many_PacBOT">
+              </div>
+              <div class="field">
+                <label>Server-IP</label>
+                <input type="text" id="serverIp" placeholder="mc.example-server.net">
+              </div>
+            </div>
+            <button class="btn-run" id="runBtn" data-bot-type="manypac" onclick="startRun(event)">
+              <svg viewBox="0 0 14 14" fill="none"><polygon points="2,1 12,7 2,13" fill="white"/></svg>
+              Run Bot
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="log-header">
+              <div class="log-title">Execution log</div>
+              <div class="log-badge" id="logBadge">idle</div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-label" id="progressLabel">Waiting for run…</div>
+            <div class="log-box" id="logBox">
+              <span class="ll ll-dim">[sys] Ready. Configure and press Run Bot.</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card info-card" style="margin-bottom:16px">
+            <div class="card-title" style="margin-bottom:14px">Bot info</div>
+            <div class="info-row"><span class="k">Bot Name</span><span class="v">{{ bot.name }}</span></div>
+            <div class="info-row"><span class="k">Last run</span><span class="v">{{ bot.last_run }}</span></div>
+            <div class="info-row"><span class="k">Last status</span><span class="v" style="color:{{ bot.status_color }}">{{ bot.last_status }}</span></div>
+            <div class="info-row"><span class="k">Game Version</span><span class="v">26.1.2</span></div>
+            <div class="info-row"><span class="k">Total runs</span><span class="v">{{ bot.total_runs }}</span></div>
+            <div class="info-row"><span class="k">Bot version</span><span class="v">{{ bot.version }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

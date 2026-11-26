@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VIT4L.CHIKHL4 — Metrics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 20px;
+      padding: 36px 40px;
+    }
+    .metrics-grid img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border-dim);
+      background: var(--bg-surface);
+      display: block;
+    }
+    .no-images {
+      padding: 36px 40px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .extra-data {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .stat-label-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .stat-label-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border-dim);
+      font-size: 12px;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row .sk { color: var(--text-muted); }
+    .stat-row .sv { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+<div class="nav-logo">VIT4L<em>.</em>CHIKHL4</div>
+<div class="nav-center">
+  <a href="/"><button class="nav-tab" id="tab-run">Home</button></a>
+  <a href="/metrics"><button class="nav-tab active" id="tab-metrics">Metrics</button></a>
+</div>
+  </div>
+  <div class="nav-right">
+    <div class="status-pill"><div class="dot dot-green"></div>Web is Running</div>
+    <div class="status-pill" style="margin-left:8px;color:var(--text-muted);font-size:11px">v1.0</div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Bots</div>
+    <a href="/" class="sidebar-link">
+      <svg class="icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,1 12,7 2,13"/></svg>
+      TechnoBOB
+    </a>
+    <a href="/manypac" class="sidebar-link">
+      <svg class="icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,1 12,7 2,13"/></svg>
+      Many_PacBOT
+    </a>
+    <a href="/maho" class="sidebar-link">
+      <svg class="icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,1 12,7 2,13"/></svg>
+      Mahobot
+    </a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="page-header" style="padding: 36px 40px 0">
+      <div class="page-title">Metrics</div>
+      <div class="extra-data">
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Forward</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">77.1%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">97.4%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">76.7%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">85.8%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Back</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">87.6%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">4.2%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">77.4%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">8.0%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Left</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">61.6%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">68.1%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">25.9%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">37.5%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Right</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">66.6%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">38.7%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">53.4%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">44.9%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Jump</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">83.5%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">44.5%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">13.5%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">20.7%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Sprint</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">87.6%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">99.6%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">87.2%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">93.0%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">Attack</div>
+          <div class="stat-row"><span class="sk">Accuracy</span><span class="sv">64.1%</span></div>
+          <div class="stat-row"><span class="sk">Precision</span><span class="sv">29.2%</span></div>
+          <div class="stat-row"><span class="sk">Recall</span><span class="sv">88.2%</span></div>
+          <div class="stat-row"><span class="sk">F1-Score</span><span class="sv">43.8%</span></div>
+        </div>
+
+        <div class="stat-label-card">
+          <div class="stat-label-name">5-Fold Cross Validation</div>
+          <div class="stat-row"><span class="sk">Fold 1</span><span class="sv">70.4%</span></div>
+          <div class="stat-row"><span class="sk">Fold 2</span><span class="sv">69.0%</span></div>
+          <div class="stat-row"><span class="sk">Fold 3</span><span class="sv">70.6%</span></div>
+          <div class="stat-row"><span class="sk">Fold 4</span><span class="sv">69.4%</span></div>
+          <div class="stat-row"><span class="sk">Fold 5</span><span class="sv">71.0%</span></div>
+          <div class="stat-row"><span class="sk">Mean F1</span><span class="sv">70.1% ± 1.5%</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    {% if images %}
+      <div class="metrics-grid">
+        {% for img in images %}
+          <img src="/pictures/{{ img }}" alt="{{ img }}">
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="no-images">No images found in the pictures folder.</div>
+    {% endif %}
+  </main>
+
+</div>
+</body>
+</html>
